@@ -1,0 +1,90 @@
+{
+  "es": {
+    "slug": "demo-citas-facturacion",
+    "titulo": "Citas, facturación y caja para negocios de servicios",
+    "resumen": "Sistema web de agenda, facturación simulada tipo SRI y control de caja para veterinarias, consultorios odontológicos y peluquerías en Ecuador.",
+    "problema": "Muchos negocios pequeños llevan la agenda en cuaderno o WhatsApp, cobran sin control de caja y no saben cuánto les deben ni qué profesional o servicio genera más ingresos. Las inasistencias y los cruces de horario les cuestan dinero cada semana.",
+    "solucion": "Una aplicación única con selector de giro que centraliza citas, clientes, facturación y caja: bloquea cruces de horario, envía recordatorios por WhatsApp, factura desde la cita atendida, cuadra la caja con arqueo y muestra indicadores de ingresos e inasistencia.",
+    "funcionalidades": [
+      "Agenda por día y semana por profesional, con bloqueo de cruces de horario y arrastrar para mover",
+      "Estados de cita: agendada, confirmada, atendida, no asistió y cancelada",
+      "Recordatorio por WhatsApp con mensaje prellenado",
+      "Clientes y pacientes con validación de cédula y RUC e historial de atenciones",
+      "Veterinaria: mascotas y vacunas con próxima dosis; odontología: tratamientos por pieza dental; peluquería: preferencias",
+      "Facturación simulada con numeración 001-001-000000123 y clave de acceso de 49 dígitos (módulo 11)",
+      "RIDE imprimible en A4 con código de barras y marca de agua de simulación",
+      "Anulación con nota de crédito (las facturas no se borran)",
+      "Caja con apertura, egresos, cierre con arqueo por denominación e historial",
+      "Cuentas por cobrar con abonos parciales y antigüedad de saldos",
+      "Reportes por servicio, profesional y forma de pago, con exportación CSV",
+      "Tres roles: administración, recepción y profesional"
+    ],
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript (módulos ES)",
+      "Chart.js",
+      "localStorage"
+    ],
+    "seguridad": [
+      "Sin innerHTML con datos del usuario (textContent y nodos DOM)",
+      "Content-Security-Policy restrictiva",
+      "Chart.js por CDN con versión fija y Subresource Integrity",
+      "Validaciones de cédula/RUC, montos, fechas, horarios y operaciones duplicadas",
+      "Exportación CSV protegida contra inyección de fórmulas",
+      "Producción: datos de salud tratados como sensibles según la LOPDP, cifrado, RBAC en servidor y firma electrónica guardada como secreto"
+    ],
+    "giros": [
+      "Veterinaria",
+      "Odontología",
+      "Peluquería / Spa"
+    ],
+    "servicioRelacionado": "Sistemas a medida",
+    "demoUrl": "/demos/citas-facturacion/index.html",
+    "imagen": "/demos/citas-facturacion/capturas/agenda-semanal.png"
+  },
+  "en": {
+    "slug": "demo-citas-facturacion",
+    "titulo": "Appointments, invoicing and cash register for service businesses",
+    "resumen": "Web system for scheduling, simulated SRI-style invoicing and cash control for veterinary clinics, dental offices and hair salons in Ecuador.",
+    "problema": "Many small businesses keep their schedule in a notebook or on WhatsApp, collect payments without cash control and don't know who owes them money or which professional or service brings in the most revenue. No-shows and double bookings cost them money every week.",
+    "solucion": "A single app with a business-type selector that brings together appointments, clients, invoicing and the cash register: it blocks overlapping bookings, sends WhatsApp reminders, invoices straight from the completed appointment, reconciles the cash drawer with a denomination count and shows revenue and no-show metrics.",
+    "funcionalidades": [
+      "Daily and weekly schedule per professional, with overlap blocking and drag-to-move",
+      "Appointment statuses: scheduled, confirmed, completed, no-show and cancelled",
+      "WhatsApp reminder with a pre-filled message",
+      "Clients and patients with Ecuadorian ID (cédula) and tax ID (RUC) validation and service history",
+      "Veterinary: pets and vaccines with next due date; dental: treatments per tooth; salon: client preferences",
+      "Simulated invoicing with 001-001-000000123 numbering and 49-digit access key (modulo 11)",
+      "Printable A4 invoice (RIDE) with barcode and simulation watermark",
+      "Voiding through credit notes (invoices are never deleted)",
+      "Cash register with opening float, expenses, closing with denomination count and history",
+      "Accounts receivable with partial payments and aging buckets",
+      "Reports by service, professional and payment method, with CSV export",
+      "Three roles: admin, front desk and professional"
+    ],
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript (ES modules)",
+      "Chart.js",
+      "localStorage"
+    ],
+    "seguridad": [
+      "No innerHTML with user data (textContent and DOM nodes only)",
+      "Strict Content-Security-Policy",
+      "Chart.js from CDN with pinned version and Subresource Integrity",
+      "Validation of ID/tax numbers, amounts, dates, schedules and duplicate operations",
+      "CSV export protected against formula injection",
+      "Production: health data handled as sensitive under Ecuador's data protection law (LOPDP), encryption, server-side RBAC and e-signature stored as a server secret"
+    ],
+    "giros": [
+      "Veterinary clinic",
+      "Dental office",
+      "Hair salon / Spa"
+    ],
+    "servicioRelacionado": "Custom systems",
+    "demoUrl": "/demos/citas-facturacion/index.html",
+    "imagen": "/demos/citas-facturacion/capturas/agenda-semanal.png"
+  }
+}
