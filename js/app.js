@@ -11,6 +11,7 @@ import * as caja from './modules/caja.js';
 import * as cxc from './modules/cxc.js';
 import * as reportes from './modules/reportes.js';
 import * as config from './modules/config.js';
+import * as espera from './modules/espera.js';
 import { iniciarKit } from './demo-kit.js';
 import { validarCita, horarioDelDia, cliente, servicio, profesional, etiquetaCliente } from './dominio.js';
 import { hoyISO, addDays, minutos, hhmm, ahoraHHMM } from './fechas.js';
@@ -18,6 +19,7 @@ import { hoyISO, addDays, minutos, hhmm, ahoraHHMM } from './fechas.js';
 const MODULOS = {
   dashboard: { titulo: 'Inicio', icono: '◧', mod: dashboard },
   agenda: { titulo: 'Agenda', icono: '▦', mod: agenda },
+  espera: { titulo: 'Lista de espera', icono: '⧗', mod: espera },
   clientes: { titulo: 'Clientes', icono: '◉', mod: clientes },
   servicios: { titulo: 'Servicios', icono: '☰', mod: servicios },
   facturas: { titulo: 'Facturación', icono: '▤', mod: facturas },
@@ -92,7 +94,11 @@ function pantallaLogin() {
         h('ul', { class: 'cred-lista' },
           credencial('admin', 'admin123', 'Administrador', 'Todo el sistema', llenar),
           credencial('recepcion', 'recep123', 'Recepción', 'Agenda, cobros, caja y cuentas por cobrar', llenar),
-          ...pros.map((p) => credencial(p.usuario, p.clave, 'Profesional', `${p.nombre}: su agenda y notas`, llenar))))));
+          ...pros.map((p) => credencial(p.usuario, p.clave, 'Profesional', `${p.nombre}: su agenda y notas`, llenar))),
+        h('h2', { class: 'mt' }, 'Lo que ven tus clientes'),
+        h('div', { class: 'publicos' },
+          h('a', { class: 'publico-link', href: 'reservar.html', target: '_blank', rel: 'noopener' }, h('strong', {}, 'Página de reservas ↗'), h('span', {}, 'El cliente agenda desde su celular')),
+          h('a', { class: 'publico-link', href: 'sala.html', target: '_blank', rel: 'noopener' }, h('strong', {}, 'Pantalla de sala de espera ↗'), h('span', {}, 'Para la TV de la recepción'))))));
 }
 
 function credencial(u, c, rol, desc, llenar) {
@@ -164,10 +170,27 @@ function render() {
 
 function iniciar() {
   store.cargar();
+  if (!store.obtener().espera) store.actualizar(espera.sembrarEspera);
   usuario = store.sesion();
   if (!usuario || !store.obtener().usuarios.some((u) => u.id === usuario.id)) { usuario = null; pantallaLogin(); return; }
   render();
 }
+
+// La página de reservas (otra pestaña) escribió en el almacenamiento: se recarga y se muestra al instante.
+window.addEventListener('storage', (ev) => {
+  if (!ev.key || !ev.key.startsWith('demo-citas-facturacion:v')) return;
+  const antes = new Set(store.obtener().citas.map((c) => c.id));
+  store.cargar();
+  const nueva = store.obtener().citas.find((c) => !antes.has(c.id) && c.origen === 'web');
+  if (!usuario) return;
+  if (!document.querySelector('.modal-fondo')) render();
+  if (nueva) {
+    const s = store.obtener();
+    kit.avisar(`Nueva reserva desde la web: ${etiquetaCliente(s, nueva, cliente(s, nueva.clienteId))}, ${servicio(s, nueva.servicioId)?.nombre}, ${nueva.fecha === hoyISO() ? 'hoy' : nueva.fecha.split('-').reverse().slice(0, 2).join('/')} a las ${nueva.hora}.`,
+      { accion: { texto: 'Ver en agenda', ir: () => verCitaEnAgenda(nueva) } });
+    requestAnimationFrame(() => document.querySelector(`[data-cita="${nueva.id}"]`)?.classList.add('kit-nuevo'));
+  }
+});
 
 window.addEventListener('hashchange', () => { cerrarModales(); if (usuario) { render(); document.getElementById('contenido')?.focus({ preventScroll: true }); window.scrollTo(0, 0); } });
 iniciar();
@@ -188,7 +211,14 @@ const PASO_FINAL = {
   boton: 'Seguir explorando',
 };
 const PASOS_AGENDA = [
-  { preparar: comoAdmin('#/agenda'), selector: '.agenda-grid', titulo: 'La agenda de todo el equipo', texto: 'Cada columna es un profesional. Toca un espacio libre para agendar o arrastra una cita para moverla: el sistema no deja cruzar horarios.' },
+  { preparar: comoAdmin('#/agenda'), selector: '.agenda-grid', titulo: 'La agenda de todo el equipo', texto: 'Cada columna es un profesional. Toca un espacio libre para agendar o arrastra una cita para moverla. Al tocar una cita de hoy puedes "Llamar a sala": el nombre aparece en la TV de la recepción.' },
+];
+const PASOS_CLIENTES = [
+  { preparar: comoAdmin('#/dashboard'), selector: '.publico-tarjeta', titulo: 'Tus clientes reservan solos', texto: 'Comparte la página de reservas: el cliente elige servicio, profesional y hora desde su celular y la cita entra a la agenda al instante. Pruébala abriéndola en otra pestaña.' },
+  { selector: '.recordatorios', titulo: 'Recordatorios con un toque', texto: 'Las citas de mañana, cada una con su mensaje de WhatsApp listo. Al enviarlo queda marcado, para no repetir.' },
+];
+const PASOS_ESPERA = [
+  { preparar: comoAdmin('#/espera'), selector: '.espera-lista, .vacio-mod', titulo: 'Lista de espera', texto: 'Si alguien cancela, el sistema propone ofrecer ese horario a quien espera y deja el mensaje listo. Las cancelaciones dejan de ser horas perdidas.' },
 ];
 const PASOS_FACTURA = [
   { preparar: comoAdmin('#/facturas'), selector: '.tabla-mini', titulo: 'Facturar en un clic', texto: 'Las citas atendidas quedan listas para facturar. El comprobante sale con IVA, clave de acceso y RIDE (simulado, sin validez ante el SRI).' },
@@ -204,14 +234,17 @@ const kit = iniciarKit({
   recorrido: [
     { titulo: 'Bienvenido a la demo', texto: 'Un negocio de servicios ficticio con citas, facturas y caja. Puedes cambiar el giro (veterinaria, odontología, peluquería) desde la barra superior. Te muestro lo principal en 1 minuto.' },
     { preparar: comoAdmin('#/dashboard'), selector: '.kpis', titulo: 'El día en una mirada', texto: 'Citas de hoy, ingresos del mes y lo que te deben. Se actualiza con cada cita y cada cobro.' },
-    ...PASOS_AGENDA, ...PASOS_FACTURA, ...PASOS_CAJA, PASO_FINAL,
+    ...PASOS_CLIENTES,
+    ...PASOS_AGENDA, ...PASOS_ESPERA, ...PASOS_FACTURA, ...PASOS_CAJA, PASO_FINAL,
   ],
   escenarios: {
     agenda: { pasos: [...PASOS_AGENDA, PASO_FINAL] },
     factura: { pasos: [...PASOS_FACTURA, PASO_FINAL] },
     caja: { pasos: [...PASOS_CAJA, PASO_FINAL] },
+    reservas: { pasos: [...PASOS_CLIENTES, PASO_FINAL] },
+    espera: { pasos: [...PASOS_ESPERA, PASO_FINAL] },
   },
-  restablecer: () => { store.restablecer(); if (usuario) render(); else pantallaLogin(); },
+  restablecer: () => { store.restablecer(); store.actualizar(espera.sembrarEspera); if (usuario) render(); else pantallaLogin(); },
   simulacion: { cadaMs: [20000, 35000], tick: simular },
 });
 
@@ -255,7 +288,7 @@ function simular() {
   // Redibuja la vista si muestra lo que cambió y resalta el elemento nuevo un momento.
   const refrescar = (citaId) => {
     const { modulo } = parseHash();
-    if (!VISTAS_EN_VIVO.has(modulo) || document.querySelector('dialog[open]')) return;
+    if (!VISTAS_EN_VIVO.has(modulo) || document.querySelector('.modal-fondo')) return;
     render();
     requestAnimationFrame(() => {
       const n = modulo === 'agenda' ? (citaId ? document.querySelector(`[data-cita="${citaId}"]`) : null)

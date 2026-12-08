@@ -349,3 +349,23 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--er
 
 /* Enlaces-botón dentro de tablas: área táctil cómoda (mín. 32 px) sin cambiar su aspecto. */
 .tabla .enlace { min-height: 32px; padding-block: .3rem; }
+
+/* ---------- Funciones nuevas: recordatorios, enlaces públicos, lista de espera, llamar a sala ---------- */
+.rec-cab { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.rec-lista { list-style: none; margin: .5rem 0 0; padding: 0; }
+.rec-lista li { display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--linea); }
+.rec-lista li:last-child { border-bottom: 0; }
+.rec-ok { color: var(--ok); font-weight: 600; font-size: .9rem; }
+.publicos { display: grid; gap: .6rem; margin-top: .5rem; }
+.publico-link { display: grid; gap: .15rem; padding: .8rem 1rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie-2); text-decoration: none; color: var(--tinta); }
+.publico-link:hover { border-color: var(--acento); background: var(--acento-suave); }
+.publico-link span { font-size: .85rem; color: var(--tinta-2); overflow-wrap: anywhere; }
+.publico-link strong { color: var(--acento); }
+.login-cred .mt { margin-top: 1.25rem; }
+.espera-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.espera-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.espera-item p { margin: .15rem 0 0; }
+.oferta-espacio { font-size: 1.1rem; font-weight: 700; padding: .75rem 1rem; border-radius: var(--radio); background: var(--acento-suave); }
+.btn-llamar { background: #1f1d1a; }
+.btn-llamar:hover { background: #000; }
+.rec-lista { max-height: 22rem; overflow-y: auto; padding-right: .25rem; }

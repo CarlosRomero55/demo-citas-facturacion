@@ -1,9 +1,10 @@
 // Agenda: vistas día y semana por profesional, crear/mover citas, estados, recordatorio WhatsApp.
+import { alCancelar } from './espera.js';
 import { h, cabecera, select, campo, modal, toast, badge, whatsappUrl, confirmar } from '../ui.js';
 import { ESTADOS } from '../config-giros.js';
 import { hoyISO, addDays, lunesDe, minutos, hhmm, fechaLarga, diaCorto, esFechaValida, diaSemana } from '../fechas.js';
 import { giro, txt, cliente, servicio, profesional, mascota, horarioDelDia, validarCita, puedeCambiar, facturaVigente, etiquetaCliente } from '../dominio.js';
-import { nuevoId } from '../store.js';
+import { nuevoId, obtener } from '../store.js';
 
 const SLOT_PX = 22;
 
@@ -281,6 +282,14 @@ export function detalleCita(ctx, id) {
       }
     });
     toast(`Cita marcada como ${ESTADOS[nuevo].etiqueta.toLowerCase()}`);
+    if (nuevo === 'cancelada') setTimeout(() => alCancelar({ ...ctx, s: obtener() }, c), 350);
+  };
+  // Llamar a sala: aparece en la pantalla de la sala de espera (sala.html) con un aviso sonoro.
+  const llamar = () => {
+    const consultorio = `Consultorio ${s.profesionales.filter((p) => p.activo !== false).findIndex((p) => p.id === c.profesionalId) + 1}`;
+    m.cerrar();
+    ctx.actualizar((st) => { st.llamadas ||= []; st.llamadas.push({ id: nuevoId(st, 'l'), citaId: c.id, en: new Date().toISOString(), consultorio }); st.llamadas = st.llamadas.slice(-20); });
+    toast(`Llamando a sala: ${consultorio}`);
   };
 
   const accionesEstado = (TRANSICIONES_UI[usuario.rol] || []).filter((e) => puedeCambiar(c.estado, e))
@@ -318,6 +327,8 @@ export function detalleCita(ctx, id) {
       fac ? [h('dt', {}, 'Factura'), h('dd', {}, h('a', { href: `#/facturas/${fac.id}` }, fac.numero))] : null),
     accionesEstado.length ? h('div', { class: 'acciones izq' }, h('span', { class: 'sub' }, 'Cambiar estado:'), accionesEstado) : null,
     h('div', { class: 'acciones izq' },
+      c.fecha === hoyISO() && ['agendada', 'confirmada'].includes(c.estado)
+        ? h('button', { class: 'btn btn-sm btn-llamar', type: 'button', onclick: llamar }, 'Llamar a sala') : null,
       !esPro && ['agendada', 'confirmada'].includes(c.estado)
         ? h('a', { class: 'btn btn-wa btn-sm', href: whatsappUrl(cli.telefono, msg), target: '_blank', rel: 'noopener noreferrer' }, 'Recordatorio por WhatsApp') : null,
       !esPro && ['agendada', 'confirmada'].includes(c.estado)

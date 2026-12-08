@@ -170,7 +170,7 @@ export const TRANSICIONES = {
 };
 
 export const ROLES = {
-  admin: { etiqueta: 'Administrador', modulos: ['dashboard', 'agenda', 'clientes', 'servicios', 'facturas', 'caja', 'cxc', 'reportes', 'config'] },
-  recepcion: { etiqueta: 'Recepción', modulos: ['dashboard', 'agenda', 'clientes', 'facturas', 'caja', 'cxc'] },
+  admin: { etiqueta: 'Administrador', modulos: ['dashboard', 'agenda', 'espera', 'clientes', 'servicios', 'facturas', 'caja', 'cxc', 'reportes', 'config'] },
+  recepcion: { etiqueta: 'Recepción', modulos: ['dashboard', 'agenda', 'espera', 'clientes', 'facturas', 'caja', 'cxc'] },
   profesional: { etiqueta: 'Profesional', modulos: ['agenda', 'clientes'] },
 };

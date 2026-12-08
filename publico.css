@@ -1,0 +1,77 @@
+/* Páginas públicas de la demo de citas: reservas (celular primero) y sala de espera (TV). */
+:root { --p-acento: #0f766e; --p-acento-2: #115e59; --p-suave: #ccfbf1; --p-tinta: #1f1d1a; --p-tinta-2: #57534e; --p-fondo: #f7f5f0; --p-linea: #e4dfd4; }
+* { box-sizing: border-box; }
+
+/* ---------- Reservas ---------- */
+body.publico { margin: 0; background: var(--p-fondo); color: var(--p-tinta); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.publico-demo { margin: 0; padding: .45rem 1rem; background: #1f1d1a; color: #e7e5e4; font-size: .8rem; text-align: center; }
+.publico-demo a { color: #f2c14e; }
+.reserva { max-width: 30rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+.res-cab { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: center; padding: 1rem 0 .75rem; }
+.res-logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--p-acento); color: #fff; font-weight: 800; font-size: 1.2rem; }
+.res-negocio { margin: 0; font-weight: 800; font-size: 1.1rem; }
+.res-sub { margin: 0; color: var(--p-tinta-2); font-size: .9rem; }
+.res-pasos { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; list-style: none; margin: .75rem 0 0; padding: 0; }
+.res-pasos li { height: 5px; border-radius: 3px; background: var(--p-linea); transition: background .3s; }
+.res-pasos li.hecho, .res-pasos li.actual { background: var(--p-acento); }
+.res-cuerpo { animation: res-entrar .3s ease both; }
+.res-cuerpo h1 { font-size: 1.45rem; line-height: 1.2; margin: .75rem 0 1rem; }
+.res-lista { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
+.res-opcion { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 60px; padding: .8rem 1rem; border: 1.5px solid var(--p-linea); border-radius: 14px; background: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
+.res-opcion:hover { border-color: var(--p-acento); }
+.res-opcion:active { transform: scale(.985); }
+.res-opcion.sel { border-color: var(--p-acento); background: var(--p-suave); }
+.res-op-tit { font-weight: 700; }
+.res-op-meta { color: var(--p-tinta-2); font-size: .88rem; white-space: nowrap; }
+.res-dias { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .4rem; margin-bottom: 1rem; scrollbar-width: thin; }
+.res-dia { flex: none; display: grid; justify-items: center; gap: .1rem; width: 62px; padding: .55rem 0; border: 1.5px solid var(--p-linea); border-radius: 14px; background: #fff; font: inherit; cursor: pointer; text-transform: capitalize; }
+.res-dia span { font-size: .78rem; color: var(--p-tinta-2); }
+.res-dia strong { font-size: 1.2rem; }
+.res-dia.sel { background: var(--p-acento); border-color: var(--p-acento); color: #fff; }
+.res-dia.sel span { color: #d5f5ef; }
+.res-horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: .5rem; margin-bottom: 1.25rem; }
+.res-hora { min-height: 46px; border: 1.5px solid var(--p-acento); border-radius: 12px; background: #fff; color: var(--p-acento-2); font: 700 1rem/1 system-ui, sans-serif; cursor: pointer; }
+.res-hora:hover { background: var(--p-suave); }
+.res-vacio { padding: 1rem; border-radius: 12px; background: #fff; color: var(--p-tinta-2); }
+.res-resumen { padding: .9rem 1rem; border-radius: 14px; background: var(--p-suave); margin: 0 0 1rem; line-height: 1.5; }
+.res-form { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.res-form label { font-weight: 600; margin-top: .5rem; }
+.res-form input { min-height: 48px; padding: 0 .9rem; border: 1.5px solid var(--p-linea); border-radius: 12px; font: inherit; font-size: 1rem; background: #fff; }
+.res-form input:focus { outline: none; border-color: var(--p-acento); box-shadow: 0 0 0 3px rgb(15 118 110 / .18); }
+.res-error { color: #b91c1c; min-height: 1.2rem; margin: .25rem 0 0; font-size: .9rem; }
+.res-btn { width: 100%; min-height: 52px; margin-top: .6rem; border: 0; border-radius: 14px; background: var(--p-acento); color: #fff; font: 700 1.05rem/1 system-ui, sans-serif; cursor: pointer; }
+.res-btn:hover { background: var(--p-acento-2); }
+.res-btn.sec { background: transparent; color: var(--p-tinta-2); border: 1.5px solid var(--p-linea); font-weight: 600; }
+.res-btn:focus-visible, .res-opcion:focus-visible, .res-dia:focus-visible, .res-hora:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+.res-ok { text-align: center; padding-top: 1.5rem; }
+.res-ok p { margin: .3rem 0; }
+.res-check { width: 84px; height: 84px; margin: 0 auto 1rem; border-radius: 50%; background: var(--p-acento); position: relative; animation: res-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.res-check::after { content: ""; position: absolute; left: 30px; top: 18px; width: 18px; height: 36px; border: solid #fff; border-width: 0 6px 6px 0; transform: rotate(45deg); }
+@keyframes res-entrar { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@keyframes res-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Sala de espera (TV) ---------- */
+body.sala { margin: 0; min-height: 100vh; background: #0d1f1d; color: #f0fdfa; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#sala { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto auto; gap: 2vh; padding: 3vh 4vw; }
+.sala-cab { display: flex; justify-content: space-between; align-items: center; }
+.sala-marca { display: flex; align-items: center; gap: .8rem; font-size: clamp(1rem, 2.2vw, 1.8rem); }
+.sala-marca .res-logo { background: #14b8a6; }
+.sala-reloj { font-size: clamp(1.2rem, 3vw, 2.6rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sala-llamado { display: grid; place-content: center; text-align: center; border-radius: 28px; background: linear-gradient(135deg, #0f766e, #115e59); padding: 4vh 3vw; box-shadow: 0 30px 80px -30px rgb(0 0 0 / .6); }
+.sala-llamado.vacio { background: #12302c; }
+.sala-llamado.nuevo { animation: sala-pulso 1.2s ease-out 2; }
+.sala-et { margin: 0; font-size: clamp(1rem, 2.4vw, 2rem); text-transform: uppercase; letter-spacing: .12em; color: #99f6e4; }
+.sala-nombre { margin: .5vh 0; font-size: clamp(2.2rem, 8vw, 7rem); font-weight: 800; line-height: 1.05; }
+.sala-nombre.chico { font-size: clamp(1.6rem, 4vw, 3.4rem); }
+.sala-donde { margin: 0; font-size: clamp(1.1rem, 3vw, 2.6rem); color: #ccfbf1; }
+.sala-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2vw; }
+.sala-col { background: #12302c; border-radius: 20px; padding: 2vh 1.6vw; }
+.sala-pro { margin: 0; font-weight: 800; font-size: clamp(1rem, 1.8vw, 1.5rem); }
+.sala-cons { margin: 0 0 1vh; color: #5eead4; }
+.sala-col ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .6vh; font-size: clamp(.95rem, 1.6vw, 1.35rem); }
+.sala-col li { display: flex; gap: 1rem; }
+.sala-hora { font-variant-numeric: tabular-nums; color: #99f6e4; font-weight: 700; }
+.sala-libre { color: #5f8f88; margin: 0; }
+.sala-pie { text-align: center; color: #5f8f88; font-size: .85rem; }
+@keyframes sala-pulso { 0% { box-shadow: 0 0 0 0 rgb(45 212 191 / .7); transform: scale(1); } 30% { transform: scale(1.02); } 100% { box-shadow: 0 0 0 40px rgb(45 212 191 / 0); transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .res-cuerpo, .res-check, .sala-llamado.nuevo { animation: none; } .res-pasos li { transition: none; } }

@@ -1,5 +1,5 @@
 // Dashboard: citas de hoy por estado, ingresos, inasistencia, servicios top, caja y CxC.
-import { h, dinero, pct, tarjetaKpi, cabecera, badge } from '../ui.js';
+import { h, dinero, pct, tarjetaKpi, cabecera, badge, whatsappUrl } from '../ui.js';
 import { ESTADOS } from '../config-giros.js';
 import { hoyISO, addDays, fechaLarga, diaCorto } from '../fechas.js';
 import { resumenCaja } from '../seed.js';
@@ -7,7 +7,40 @@ import { servicio, profesional, cliente, etiquetaCliente, saldo } from '../domin
 import { round2 } from '../sri.js';
 import { graficoBarras } from './graficos.js';
 
-export function render({ s, usuario, nav }) {
+// Recordatorios de mañana: un toque por cita abre WhatsApp con el mensaje escrito y la marca como avisada.
+function tarjetaRecordatorios(ctx) {
+  const { s } = ctx;
+  const manana = addDays(hoyISO(), 1);
+  const citas = s.citas.filter((c) => c.fecha === manana && ['agendada', 'confirmada'].includes(c.estado)).sort((a, b) => a.hora.localeCompare(b.hora));
+  const pendientes = citas.filter((c) => !c.recordada).length;
+  const msg = (c) => {
+    const cli = cliente(s, c.clienteId); const masc = cli?.mascotas?.find((m) => m.id === c.mascotaId);
+    return `Hola ${cli.nombre.split(' ')[0]}, le recordamos su cita de mañana ${fechaLarga(c.fecha)} a las ${c.hora} en ${s.negocio.nombre} para ${servicio(s, c.servicioId)?.nombre}${masc ? ` de ${masc.nombre}` : ''}. Responda 1 para confirmar o 2 si necesita cambiarla. ¡Gracias!`;
+  };
+  return h('div', { class: 'tarjeta recordatorios' },
+    h('div', { class: 'rec-cab' }, h('h2', {}, 'Recordatorios para mañana'), h('span', { class: `badge ${pendientes ? 'st-agendada' : 'st-atendida'}` }, pendientes ? `${pendientes} por enviar` : 'Todos enviados')),
+    citas.length
+      ? h('ul', { class: 'rec-lista' }, citas.map((c) => h('li', {},
+        h('span', { class: 'lc-hora' }, c.hora),
+        h('span', { class: 'lc-desc' }, `${etiquetaCliente(s, c, cliente(s, c.clienteId))} · ${servicio(s, c.servicioId)?.nombre}`),
+        c.recordada
+          ? h('span', { class: 'rec-ok' }, '✓ Enviado')
+          : h('a', { class: 'btn btn-wa btn-sm', href: whatsappUrl(cliente(s, c.clienteId).telefono, msg(c)), target: '_blank', rel: 'noopener noreferrer',
+            onclick: () => setTimeout(() => ctx.actualizar((st) => { st.citas.find((x) => x.id === c.id).recordada = new Date().toISOString(); }), 300) }, 'WhatsApp'))))
+      : h('p', { class: 'sub' }, 'No hay citas para mañana.'));
+}
+
+function tarjetaPublico() {
+  const base = new URL('./', location.href).href;
+  return h('div', { class: 'tarjeta publico-tarjeta' },
+    h('h2', {}, 'Lo que ven tus clientes'),
+    h('p', { class: 'sub' }, 'Comparte el enlace de reservas en tu Instagram o WhatsApp: las citas entran solas a la agenda.'),
+    h('div', { class: 'publicos' },
+      h('a', { class: 'publico-link', href: 'reservar.html', target: '_blank', rel: 'noopener' }, h('strong', {}, 'Página de reservas ↗'), h('span', {}, `${base}reservar.html`)),
+      h('a', { class: 'publico-link', href: 'sala.html', target: '_blank', rel: 'noopener' }, h('strong', {}, 'Pantalla de sala de espera ↗'), h('span', {}, 'Ábrela en la TV de la recepción'))));
+}
+
+export function render({ s, usuario, nav, actualizar }) {
   const hoy = hoyISO();
   const mes = hoy.slice(0, 7);
   const vigentes = s.facturas.filter((f) => f.estado === 'emitida');
@@ -54,6 +87,8 @@ export function render({ s, usuario, nav }) {
       tarjetaKpi('Inasistencia del mes', pct(tasaNA), `${na} de ${at + na} citas`, tasaNA > 12 ? 'kpi-alerta' : ''),
       tarjetaKpi('Efectivo en caja', caja ? dinero(caja.esperadoEfectivo) : 'Cerrada', caja ? 'Esperado según movimientos' : 'Abre la caja para cobrar'),
       tarjetaKpi('Por cobrar', dinero(cxc), 'Saldo de facturas a crédito')),
+
+    h('section', { class: 'grid-2' }, tarjetaRecordatorios({ s, actualizar }), tarjetaPublico()),
 
     h('section', { class: 'grid-2' },
       h('div', { class: 'tarjeta' },
