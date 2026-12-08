@@ -47,7 +47,7 @@ function lista(ctx) {
     h('div', { class: 'tarjeta' },
       h('div', { class: 'buscador' }, buscar),
       h('p', { class: 'sub' }, `${filas.length} resultado(s)`),
-      tabla(cols, filas.slice(0, 200), { vacio: 'No se encontraron registros' })));
+      tabla(cols, filas, { vacio: 'No se encontraron registros' })));
 }
 
 export function formCliente(ctx, existente = null, alGuardar) {

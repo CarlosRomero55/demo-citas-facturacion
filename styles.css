@@ -335,3 +335,17 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--er
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+
+/* ---------- Listas: "Mostrar más" ---------- */
+.tabla-pie { display: flex; justify-content: center; padding: .75rem 0 .25rem; }
+.tabla-pie[hidden] { display: none; }
+.btn-mas { min-height: 40px; }
+
+/* ---------- Respuesta visual: lo nuevo se resalta un momento ---------- */
+@keyframes kit-resalte { from { box-shadow: 0 0 0 3px #f2c14e, 0 0 0 9px rgb(242 193 78 / .25); } to { box-shadow: 0 0 0 0 transparent; } }
+.kit-nuevo { animation: kit-resalte 1.8s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .kit-nuevo { animation: none; outline: 3px solid #f2c14e; } }
+
+/* Enlaces-botón dentro de tablas: área táctil cómoda (mín. 32 px) sin cambiar su aspecto. */
+.tabla .enlace { min-height: 32px; padding-block: .3rem; }

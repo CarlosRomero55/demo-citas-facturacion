@@ -99,12 +99,29 @@ export function select(opciones, valor, attrs = {}) {
   return s;
 }
 
+// Listas largas: se muestran de a POR_PAGINA filas con un botón "Mostrar más".
+// En el celular las filas son tarjetas más altas: menos por página.
+const POR_PAGINA = window.matchMedia?.('(max-width: 640px)').matches ? 12 : 25;
+
 export function tabla(columnas, filas, { vacio = 'Sin registros', clase = '' } = {}) {
+  const fila = (f) => h('tr', f._attrs || {}, columnas.map((c) => h('td', { class: c.clase || '', 'data-label': c.titulo }, c.render ? c.render(f) : f[c.campo])));
+  const tbody = h('tbody', {}, filas.length ? [] : h('tr', {}, h('td', { colspan: columnas.length, class: 'vacio' }, vacio)));
   const t = h('table', { class: `tabla ${clase}` },
-    h('thead', {}, h('tr', {}, columnas.map((c) => h('th', { scope: 'col', class: c.clase || '' }, c.titulo)))),
-    h('tbody', {}, filas.length ? filas.map((f) => h('tr', f._attrs || {}, columnas.map((c) => h('td', { class: c.clase || '', 'data-label': c.titulo }, c.render ? c.render(f) : f[c.campo]))))
-      : h('tr', {}, h('td', { colspan: columnas.length, class: 'vacio' }, vacio))));
-  return h('div', { class: 'tabla-cont' }, t);
+    h('thead', {}, h('tr', {}, columnas.map((c) => h('th', { scope: 'col', class: c.clase || '' }, c.titulo)))), tbody);
+  let mostradas = 0;
+  const mas = h('button', { type: 'button', class: 'btn btn-sec btn-mas' });
+  const pie = h('div', { class: 'tabla-pie' }, mas);
+  const pintar = () => {
+    const tope = Math.min(filas.length, mostradas + POR_PAGINA);
+    for (let i = mostradas; i < tope; i++) tbody.append(fila(filas[i]));
+    mostradas = tope;
+    const quedan = filas.length - mostradas;
+    pie.hidden = quedan <= 0;
+    mas.textContent = `Mostrar ${Math.min(POR_PAGINA, quedan)} más · quedan ${quedan}`;
+  };
+  if (filas.length <= POR_PAGINA + 6) { filas.forEach((f) => tbody.append(fila(f))); mostradas = filas.length; pie.hidden = true; } else pintar();
+  mas.addEventListener('click', () => { const antes = mostradas; pintar(); tbody.children[antes]?.querySelector('a, button')?.focus(); });
+  return h('div', { class: 'tabla-bloque' }, h('div', { class: 'tabla-cont' }, t), pie);
 }
 
 export function tarjetaKpi(titulo, valor, detalle, clase = '') {

@@ -240,12 +240,28 @@ function nuevaCitaEnLinea(s) {
 }
 
 const VISTAS_EN_VIVO = new Set(['dashboard', 'agenda']);
+// "Ver agenda" desde el aviso: abre el día de la cita y la resalta.
+async function verCitaEnAgenda(c) {
+  location.hash = `#/agenda?fecha=${c.fecha}`;
+  for (let i = 0; i < 30; i++) {
+    const n = document.querySelector(`[data-cita="${c.id}"]`);
+    if (n) { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); n.classList.add('kit-nuevo'); return; }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
 function simular() {
   if (!usuario) return null;
   const s = store.obtener();
-  const refrescar = () => {
+  // Redibuja la vista si muestra lo que cambió y resalta el elemento nuevo un momento.
+  const refrescar = (citaId) => {
     const { modulo } = parseHash();
-    if (VISTAS_EN_VIVO.has(modulo) && !document.querySelector('dialog[open]')) render();
+    if (!VISTAS_EN_VIVO.has(modulo) || document.querySelector('dialog[open]')) return;
+    render();
+    requestAnimationFrame(() => {
+      const n = modulo === 'agenda' ? (citaId ? document.querySelector(`[data-cita="${citaId}"]`) : null)
+        : modulo === 'dashboard' ? document.querySelector('.kpis > :first-child') : null;
+      if (n) n.classList.add('kit-nuevo');
+    });
   };
   // La mitad de las veces un cliente confirma su cita de hoy; si no hay, llega una nueva reserva en línea.
   const hoy = hoyISO();
@@ -253,16 +269,16 @@ function simular() {
   if (porConfirmar.length && Math.random() < 0.5) {
     const c = porConfirmar[0];
     store.actualizar((st) => { st.citas.find((x) => x.id === c.id).estado = 'confirmada'; });
-    refrescar();
+    refrescar(c.id);
     return { mensaje: `${etiquetaCliente(s, c, cliente(s, c.clienteId))} confirmó su cita de hoy a las ${c.hora}.`, tipo: 'info' };
   }
   const nueva = nuevaCitaEnLinea(s);
   if (!nueva) return null;
   const creada = store.actualizar((st) => { const c = { ...nueva, id: store.nuevoId(st, 'a') }; st.citas.push(c); return c; });
-  refrescar();
+  refrescar(creada.id);
   const cuando = creada.fecha === hoy ? 'hoy' : creada.fecha === addDays(hoy, 1) ? 'mañana' : 'pasado mañana';
   return {
     mensaje: `Nueva reserva en línea: ${servicio(s, creada.servicioId)?.nombre} con ${profesional(s, creada.profesionalId)?.nombre}, ${cuando} a las ${creada.hora}.`,
-    accion: { texto: 'Ver agenda', ir: () => { location.hash = '#/agenda'; } },
+    accion: { texto: 'Ver agenda', ir: () => verCitaEnAgenda(creada) },
   };
 }

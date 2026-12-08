@@ -98,7 +98,7 @@ export function render(ctx) {
         const top = ((minutos(c.hora) - ini) / s.config.intervalo) * SLOT_PX;
         const alto = Math.max(SLOT_PX, (c.duracion / s.config.intervalo) * SLOT_PX) - 2;
         const bloque = h('button', {
-          type: 'button', class: `ag-cita ${ESTADOS[c.estado].clase} ${alto < 40 ? 'compacta' : alto < 60 ? 'media' : ''}`,
+          type: 'button', 'data-cita': c.id, class: `ag-cita ${ESTADOS[c.estado].clase} ${alto < 40 ? 'compacta' : alto < 60 ? 'media' : ''}`,
           style: { top: `${top + 1}px`, height: `${alto}px`, borderLeftColor: col.color },
           draggable: puedeEditar && ['agendada', 'confirmada'].includes(c.estado) ? 'true' : 'false',
           'aria-label': `${c.hora}, ${etiquetaCliente(s, c, cli)}, ${sv?.nombre}, ${ESTADOS[c.estado].etiqueta}`,
