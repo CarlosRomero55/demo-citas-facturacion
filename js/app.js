@@ -11,6 +11,9 @@ import * as caja from './modules/caja.js';
 import * as cxc from './modules/cxc.js';
 import * as reportes from './modules/reportes.js';
 import * as config from './modules/config.js';
+import { iniciarKit } from './demo-kit.js';
+import { validarCita, horarioDelDia, cliente, servicio, profesional, etiquetaCliente } from './dominio.js';
+import { hoyISO, addDays, minutos, hhmm, ahoraHHMM } from './fechas.js';
 
 const MODULOS = {
   dashboard: { titulo: 'Inicio', icono: '◧', mod: dashboard },
@@ -168,3 +171,98 @@ function iniciar() {
 
 window.addEventListener('hashchange', () => { cerrarModales(); if (usuario) { render(); document.getElementById('contenido')?.focus({ preventScroll: true }); window.scrollTo(0, 0); } });
 iniciar();
+
+// ---------- Kit de demo: recorrido, escenarios y simulación en vivo ----------
+function entrarComo(u, clave, ruta) {
+  if (!usuario || usuario.usuario !== u) {
+    usuario = store.iniciarSesion(u, clave);
+  }
+  if (location.hash === ruta) render(); else location.hash = ruta;
+}
+const comoAdmin = (ruta) => () => entrarComo('admin', 'admin123', ruta);
+
+const PASO_FINAL = {
+  selector: '.kit-barra__cta',
+  titulo: '¿Te sirve algo así?',
+  texto: 'Lo adapto a tu negocio: tus servicios, tus horarios y tu forma de cobrar. Escríbeme y lo conversamos sin compromiso.',
+  boton: 'Seguir explorando',
+};
+const PASOS_AGENDA = [
+  { preparar: comoAdmin('#/agenda'), selector: '.agenda-grid', titulo: 'La agenda de todo el equipo', texto: 'Cada columna es un profesional. Toca un espacio libre para agendar o arrastra una cita para moverla: el sistema no deja cruzar horarios.' },
+];
+const PASOS_FACTURA = [
+  { preparar: comoAdmin('#/facturas'), selector: '.tabla-mini', titulo: 'Facturar en un clic', texto: 'Las citas atendidas quedan listas para facturar. El comprobante sale con IVA, clave de acceso y RIDE (simulado, sin validez ante el SRI).' },
+];
+const PASOS_CAJA = [
+  { preparar: comoAdmin('#/caja'), selector: '.pila .kpis, .tarjeta-estrecha', titulo: 'Caja que cuadra', texto: 'Abres la caja con el fondo, los cobros en efectivo entran solos, registras egresos y al final haces el arqueo con la diferencia calculada.' },
+];
+
+const kit = iniciarKit({
+  id: 'citas',
+  contacto: 'https://carlosromeroportafolio.vercel.app/es/contacto?desde=demo-citas',
+  venta: '¿Quieres uno así? Hablemos',
+  recorrido: [
+    { titulo: 'Bienvenido a la demo', texto: 'Un negocio de servicios ficticio con citas, facturas y caja. Puedes cambiar el giro (veterinaria, odontología, peluquería) desde la barra superior. Te muestro lo principal en 1 minuto.' },
+    { preparar: comoAdmin('#/dashboard'), selector: '.kpis', titulo: 'El día en una mirada', texto: 'Citas de hoy, ingresos del mes y lo que te deben. Se actualiza con cada cita y cada cobro.' },
+    ...PASOS_AGENDA, ...PASOS_FACTURA, ...PASOS_CAJA, PASO_FINAL,
+  ],
+  escenarios: {
+    agenda: { pasos: [...PASOS_AGENDA, PASO_FINAL] },
+    factura: { pasos: [...PASOS_FACTURA, PASO_FINAL] },
+    caja: { pasos: [...PASOS_CAJA, PASO_FINAL] },
+  },
+  restablecer: () => { store.restablecer(); if (usuario) render(); else pantallaLogin(); },
+  simulacion: { cadaMs: [20000, 35000], tick: simular },
+});
+
+// Busca el primer espacio libre (hoy más tarde o mañana) y agenda una cita como si llegara por la web.
+function nuevaCitaEnLinea(s) {
+  const hoy = hoyISO();
+  const ahora = minutos(ahoraHHMM()) + 60;
+  const intervalo = s.config.intervalo;
+  for (const fecha of [hoy, addDays(hoy, 1), addDays(hoy, 2)]) {
+    const hd = horarioDelDia(s, fecha);
+    if (!hd) continue;
+    const desde = fecha === hoy ? Math.max(hd.inicio, Math.ceil(ahora / intervalo) * intervalo) : hd.inicio + 60;
+    const servicios = s.servicios.filter((x) => x.activo !== false);
+    const sv = servicios[Math.floor(Math.random() * servicios.length)];
+    const cli = s.clientes[Math.floor(Math.random() * s.clientes.length)];
+    for (let t = desde; t + sv.duracion <= hd.fin; t += intervalo * 2) {
+      for (const p of [...s.profesionales].sort(() => Math.random() - 0.5)) {
+        const c = { clienteId: cli.id, servicioId: sv.id, profesionalId: p.id, fecha, hora: hhmm(t), duracion: sv.duracion,
+          estado: 'agendada', notas: 'Agendada en línea', notasAtencion: '', facturaId: null, creada: hoy };
+        if (cli.mascotas?.length) c.mascotaId = cli.mascotas[0].id;
+        if (!validarCita(s, c).length) return c;
+      }
+    }
+  }
+  return null;
+}
+
+const VISTAS_EN_VIVO = new Set(['dashboard', 'agenda']);
+function simular() {
+  if (!usuario) return null;
+  const s = store.obtener();
+  const refrescar = () => {
+    const { modulo } = parseHash();
+    if (VISTAS_EN_VIVO.has(modulo) && !document.querySelector('dialog[open]')) render();
+  };
+  // La mitad de las veces un cliente confirma su cita de hoy; si no hay, llega una nueva reserva en línea.
+  const hoy = hoyISO();
+  const porConfirmar = s.citas.filter((c) => c.fecha === hoy && c.estado === 'agendada' && minutos(c.hora) > minutos(ahoraHHMM()));
+  if (porConfirmar.length && Math.random() < 0.5) {
+    const c = porConfirmar[0];
+    store.actualizar((st) => { st.citas.find((x) => x.id === c.id).estado = 'confirmada'; });
+    refrescar();
+    return { mensaje: `${etiquetaCliente(s, c, cliente(s, c.clienteId))} confirmó su cita de hoy a las ${c.hora}.`, tipo: 'info' };
+  }
+  const nueva = nuevaCitaEnLinea(s);
+  if (!nueva) return null;
+  const creada = store.actualizar((st) => { const c = { ...nueva, id: store.nuevoId(st, 'a') }; st.citas.push(c); return c; });
+  refrescar();
+  const cuando = creada.fecha === hoy ? 'hoy' : creada.fecha === addDays(hoy, 1) ? 'mañana' : 'pasado mañana';
+  return {
+    mensaje: `Nueva reserva en línea: ${servicio(s, creada.servicioId)?.nombre} con ${profesional(s, creada.profesionalId)?.nombre}, ${cuando} a las ${creada.hora}.`,
+    accion: { texto: 'Ver agenda', ir: () => { location.hash = '#/agenda'; } },
+  };
+}
